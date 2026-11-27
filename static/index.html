@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keitaro Wrapper — Campaign Creator & Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    <header class="mb-8 border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-bold text-indigo-400">Keitaro Wrapper</h1>
+        <p class="text-sm text-slate-400">Создаватель и редактор рекламных кампаний</p>
+      </div>
+      <div id="statusBadge" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300">
+        Подключение к API...
+      </div>
+    </header>
+
+    <div id="alertBox" class="hidden mb-6 p-4 rounded-lg text-sm"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- ნაწილი 1: კამპანიის შემქმნელი -->
+      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg h-fit">
+        <h2 class="text-lg font-semibold mb-1 text-white">1. Создать новую кампанию</h2>
+        <p class="text-xs text-slate-400 mb-5">
+          Префикс по ТЗ: <code class="text-indigo-300">test_фамилия_campaign1</code>
+        </p>
+
+        <form id="createForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Название кампании *</label>
+            <input
+              type="text"
+              id="campName"
+              required
+              placeholder="test_ivanov_campaign1"
+              class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Гео-код страны (Flow 1 -> Google) *</label>
+            <input
+              type="text"
+              id="campGeo"
+              required
+              placeholder="AU или MX,AU,RO"
+              class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm uppercase focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Поиск и выбор оффера (Flow 2) *</label>
+            <input
+              type="text"
+              id="offerSearchInput"
+              list="offersDatalist"
+              required
+              placeholder="Начните вводить ID или название оффера..."
+              class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+            />
+            <datalist id="offersDatalist"></datalist>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Домен</label>
+              <select id="domainSelect" class="w-full px-2 py-2 bg-slate-800 border border-slate-700 rounded-lg text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Группа</label>
+              <select id="groupSelect" class="w-full px-2 py-2 bg-slate-800 border border-slate-700 rounded-lg text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Источник</label>
+              <select id="sourceSelect" class="w-full px-2 py-2 bg-slate-800 border border-slate-700 rounded-lg text-xs"></select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="createBtn"
+            class="w-full mt-2 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-lg transition cursor-pointer"
+          >
+            Создать кампанию
+          </button>
+        </form>
+      </section>
+
+      <!-- ნაწილი 2: კამპანიის რედაქტორი -->
+      <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-white">2. Редактор существующей кампании</h2>
+            <p class="text-xs text-slate-400">Добавление и удаление офферов с авто-пересчётом весов (100%)</p>
+          </div>
+          <button
+            onclick="loadCampaigns()"
+            class="text-xs px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 cursor-pointer"
+          >
+            Обновить список
+          </button>
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-xs font-medium text-slate-300 mb-1">Выберите кампанию</label>
+          <select
+            id="campaignSelect"
+            onchange="loadCampaignStreams(this.value)"
+            class="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+          >
+            <option value="">-- Загрузка кампаний --</option>
+          </select>
+        </div>
+
+        <div id="editorPanel" class="hidden space-y-5">
+          <!-- Flow 1 ინფო -->
+          <div class="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/70">
+            <div class="text-xs font-semibold text-emerald-400 mb-1">Flow 1 (Фильтр по Geo -> Google)</div>
+            <div id="flow1Info" class="text-xs text-slate-300"></div>
+          </div>
+
+          <!-- Flow 2 ოფერების მართვა -->
+          <div class="p-4 rounded-lg bg-slate-800/60 border border-slate-700/70">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-indigo-400">Flow 2 (Активные офферы)</span>
+              <span id="totalShareBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">
+                Итого: 0%
+              </span>
+            </div>
+
+            <div class="flex gap-2 mb-4">
+              <input
+                type="text"
+                id="addOfferInput"
+                list="offersDatalist"
+                placeholder="Выберите оффер для добавления..."
+                class="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onclick="addOfferToList()"
+                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg cursor-pointer"
+              >
+                + Добавить
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-700 text-slate-400">
+                    <th class="py-2">ID</th>
+                    <th class="py-2">Название оффера</th>
+                    <th class="py-2 text-right">Доля (%)</th>
+                    <th class="py-2 text-right">Действие</th>
+                  </tr>
+                </thead>
+                <tbody id="offersTableBody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+
+            <button
+              type="button"
+              id="saveOffersBtn"
+              onclick="saveCampaignOffers()"
+              class="w-full mt-4 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-lg transition cursor-pointer"
+            >
+              Сохранить изменения в Keitaro
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let allOffers = [];
+    let currentOfferIds = [];
+
+    function showAlert(message, isError = false) {
+      const box = document.getElementById("alertBox");
+      box.textContent = message;
+      box.className = `mb-6 p-4 rounded-lg text-sm ${
+        isError
+          ? "bg-red-950/80 border border-red-700 text-red-200"
+          : "bg-emerald-950/80 border border-emerald-700 text-emerald-200"
+      }`;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 6000);
+    }
+
+    function parseOfferIdFromInput(value) {
+      const match = value.match(/^\[(\d+)\]/);
+      if (match) return parseInt(match[1], 10);
+      const num = parseInt(value.trim(), 10);
+      return isNaN(num) ? null : num;
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("/api/metadata");
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+
+        allOffers = data.offers || [];
+        const datalist = document.getElementById("offersDatalist");
+        datalist.innerHTML = allOffers
+          .map((o) => `<option value="[${o.id}] ${o.name}"></option>`)
+          .join("");
+
+        populateSelect("domainSelect", data.domains, "name");
+        populateSelect("groupSelect", data.groups, "name");
+        populateSelect("sourceSelect", data.traffic_sources, "name");
+
+        document.getElementById("statusBadge").textContent = "Keitaro API: Подключено";
+        document.getElementById("statusBadge").className =
+          "text-xs px-3 py-1.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300";
+
+        await loadCampaigns();
+      } catch (err) {
+        document.getElementById("statusBadge").textContent = "Ошибка API";
+        document.getElementById("statusBadge").className =
+          "text-xs px-3 py-1.5 rounded-full bg-red-950 border border-red-700 text-red-300";
+        showAlert("Ошибка загрузки метаданных Keitaro: " + err.message, true);
+      }
+    }
+
+    function populateSelect(elementId, items, labelKey) {
+      const sel = document.getElementById(elementId);
+      if (!items || items.length === 0) {
+        sel.innerHTML = `<option value="">Нет данных</option>`;
+        return;
+      }
+      sel.innerHTML = items
+        .map((item) => `<option value="${item.id}">${item[labelKey] || item.id}</option>`)
+        .join("");
+    }
+
+    async function loadCampaigns(selectIdAfter = null) {
+      const res = await fetch("/api/campaigns");
+      const campaigns = await res.json();
+      const sel = document.getElementById("campaignSelect");
+
+      sel.innerHTML = `<option value="">-- Выберите кампанию (${campaigns.length}) --</option>` +
+        campaigns
+          .map((c) => `<option value="${c.id}">[${c.id}] ${c.name}</option>`)
+          .join("");
+
+      if (selectIdAfter) {
+        sel.value = selectIdAfter;
+        await loadCampaignStreams(selectIdAfter);
+      }
+    }
+
+    document.getElementById("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("createBtn");
+      const offerId = parseOfferIdFromInput(document.getElementById("offerSearchInput").value);
+
+      if (!offerId) {
+        showAlert("Выберите корректный оффер из списка или введите его ID", true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Создание...";
+
+      try {
+        const payload = {
+          name: document.getElementById("campName").value,
+          geo: document.getElementById("campGeo").value,
+          offer_id: offerId,
+          domain_id: parseInt(document.getElementById("domainSelect").value) || null,
+          group_id: parseInt(document.getElementById("groupSelect").value) || null,
+          traffic_source_id: parseInt(document.getElementById("sourceSelect").value) || null,
+        };
+
+        const res = await fetch("/api/campaigns", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка создания");
+
+        showAlert(`Кампания "${data.campaign.name}" (ID: ${data.campaign.id}) успешно создана!`);
+        document.getElementById("createForm").reset();
+        await loadCampaigns(data.campaign.id);
+      } catch (err) {
+        showAlert(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Создать кампанию";
+      }
+    });
+
+    async function loadCampaignStreams(campaignId) {
+      const panel = document.getElementById("editorPanel");
+      if (!campaignId) {
+        panel.classList.add("hidden");
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/campaigns/${campaignId}/streams`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка загрузки потоков");
+
+        const streams = data.streams || [];
+        const flow1 = streams[0];
+        const flow2 = streams.find((s) => s.offers && s.offers.length > 0) || streams[streams.length - 1];
+
+        document.getElementById("flow1Info").textContent = flow1
+          ? `${flow1.name} | Фильтры: ${JSON.stringify(flow1.filters || [])}`
+          : "Поток не найден";
+
+        currentOfferIds = flow2 && flow2.offers ? flow2.offers.map((o) => o.offer_id) : [];
+        renderOffersTable();
+        panel.classList.remove("hidden");
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    function renderOffersTable() {
+      const tbody = document.getElementById("offersTableBody");
+      const count = currentOfferIds.length;
+
+      if (count === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-500">Нет активных офферов</td></tr>`;
+        document.getElementById("totalShareBadge").textContent = "Итого: 0%";
+        return;
+      }
+
+      const baseShare = Math.floor(100 / count);
+      const remainder = 100 % count;
+      let total = 0;
+
+      tbody.innerHTML = currentOfferIds
+        .map((oid, idx) => {
+          const share = baseShare + (idx < remainder ? 1 : 0);
+          total += share;
+          const offerObj = allOffers.find((o) => o.id === oid);
+          const name = offerObj ? offerObj.name : `Offer #${oid}`;
+
+          return `
+            <tr>
+              <td class="py-2.5 font-mono text-slate-300">${oid}</td>
+              <td class="py-2.5 text-slate-200">${name}</td>
+              <td class="py-2.5 text-right font-mono text-indigo-300">${share}%</td>
+              <td class="py-2.5 text-right">
+                <button
+                  type="button"
+                  onclick="removeOffer(${oid})"
+                  class="text-red-400 hover:text-red-300 px-2 py-1 rounded bg-red-950/50 cursor-pointer"
+                >
+                  Удалить
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.getElementById("totalShareBadge").textContent = `Итого: ${total}%`;
+    }
+
+    function addOfferToList() {
+      const input = document.getElementById("addOfferInput");
+      const oid = parseOfferIdFromInput(input.value);
+      if (!oid) {
+        showAlert("Выберите оффер из списка", true);
+        return;
+      }
+      if (currentOfferIds.includes(oid)) {
+        showAlert("Этот оффер уже добавлен в кампанию", true);
+        return;
+      }
+      currentOfferIds.push(oid);
+      input.value = "";
+      renderOffersTable();
+    }
+
+    function removeOffer(oid) {
+      if (currentOfferIds.length <= 1) {
+        showAlert("В кампании должен оставаться хотя бы 1 оффер", true);
+        return;
+      }
+      currentOfferIds = currentOfferIds.filter((id) => id !== oid);
+      renderOffersTable();
+    }
+
+    async function saveCampaignOffers() {
+      const campaignId = document.getElementById("campaignSelect").value;
+      if (!campaignId) return;
+
+      const btn = document.getElementById("saveOffersBtn");
+      btn.disabled = true;
+      btn.textContent = "Сохранение...";
+
+      try {
+        const res = await fetch(`/api/campaigns/${campaignId}/offers`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ offer_ids: currentOfferIds }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка сохранения");
+
+        showAlert("Офферы и веса в Keitaro успешно обновлены!");
+      } catch (err) {
+        showAlert(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Сохранить изменения в Keitaro";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

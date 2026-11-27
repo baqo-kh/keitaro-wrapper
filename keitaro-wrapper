@@ -1,0 +1,18 @@
+keitaro-wrapper/
+├── alembic/
+│   ├── versions/
+│   └── env.py
+├── alembic.ini
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── database.py
+│   ├── models.py
+│   ├── schemas.py
+│   └── keitaro_client.py
+├── static/
+│   └── index.html
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
